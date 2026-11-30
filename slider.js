@@ -6,7 +6,8 @@ export const sliderTargets = { h: 180, s: 180, v: 180 };
 
 export function initSlider(currColor) {
   activeColor = currColor;
-  const uiContainer = document.querySelector("#uiContainer");
+  const propertiesContainer = document.querySelector("#properties");
+
   const colorPickerHTML = `
       <div class="colorPicker">
         <div class="colorRect"></div>
@@ -54,7 +55,7 @@ export function initSlider(currColor) {
         </div>
       </div>`;
   if (!document.querySelector(".colorPicker")) {
-    uiContainer.insertAdjacentHTML("beforeend", colorPickerHTML);
+    propertiesContainer.insertAdjacentHTML("beforeend", colorPickerHTML);
 
     document.getElementById("hue").addEventListener("input", handleColors);
     document

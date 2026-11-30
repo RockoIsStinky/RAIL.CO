@@ -133,7 +133,7 @@ addLighting();
 const trainMaterials = {
   baseLight: new THREE.MeshStandardMaterial({
     name: "Light",
-    color: 0xebe0c9,
+    color: 0xcfb78c,
     roughness: 0.45,
     metalness: 0.4,
   }),
@@ -361,8 +361,12 @@ function getCoordinates(e) {
 }
 
 const editorRender = document.querySelector("canvas");
-
 const partName = document.querySelector("#partName");
+const propertiesContainer = document.querySelector("#properties");
+
+function resetProperties() {
+  propertiesContainer.innerHTML = "";
+}
 
 editorRender.addEventListener("mousedown", (e) => {
   editorRender.style.cursor = "grabbing";
@@ -373,8 +377,11 @@ editorRender.addEventListener("mousedown", (e) => {
     const partNameText = hoveredObject.name.split("-")[0].replaceAll("_", " ");
     partName.textContent = partNameText;
     const property = properties[partNameText.replaceAll(" ", "")];
+
     if (property?.includes("color")) {
       initSlider(hoveredObject.material.userData.baseColor);
+    } else {
+      resetProperties();
     }
   }
 });
