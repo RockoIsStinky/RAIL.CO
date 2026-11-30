@@ -12,7 +12,8 @@ import { bayerdither } from "./shaders/bayerdither";
 
 // helper functions
 import { textInteraction } from "./textInteraction";
-import { initSlider } from "./slider";
+import { initSlider, updateUI, sliderTargets } from "./slider";
+import { larp } from "./larplarplarpsahur";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 
 let isMouseDown = false;
@@ -138,7 +139,7 @@ const trainMaterials = {
   }),
   base: new THREE.MeshStandardMaterial({
     name: "Base",
-    color: 0x2d304f,
+    color: 0x2f3d18,
     roughness: 0.55,
     metalness: 0.3,
   }),
@@ -332,6 +333,13 @@ function animate() {
     });
   });
 
+  if (document.querySelector(".colorPicker")) {
+    hue.value = larp(Number(hue.value), sliderTargets.h, 0.2);
+    saturation.value = larp(Number(saturation.value), sliderTargets.s, 0.2);
+    value.value = larp(Number(value.value), sliderTargets.v, 0.2);
+    updateUI();
+  }
+
   composer.render();
 }
 
@@ -364,7 +372,10 @@ editorRender.addEventListener("mousedown", (e) => {
   if (hoveredObject) {
     const partNameText = hoveredObject.name.split("-")[0].replaceAll("_", " ");
     partName.textContent = partNameText;
-    console.log(properties[partNameText.replaceAll(" ", "")]);
+    const property = properties[partNameText.replaceAll(" ", "")];
+    if (property?.includes("color")) {
+      initSlider(hoveredObject.material.userData.baseColor);
+    }
   }
 });
 
@@ -418,10 +429,6 @@ editorRender.addEventListener("mousemove", (e) => {
 textInteraction();
 
 // HELPER FUNCTIONS
-// wooo larping function returns!
-function larp(start, end, alpha) {
-  return (start = start + (end - start) * alpha);
-}
 
 function addLighting() {
   const tiltPass = createTiltShiftPass(renderer, {
@@ -479,5 +486,3 @@ function addLighting() {
   centerStripeLight.position.set(10, 4, 12);
   editor.add(centerStripeLight);
 }
-
-initSlider();
