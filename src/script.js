@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
@@ -11,9 +10,10 @@ import { createTiltShiftPass } from "./shaders/tiltShift";
 import { bayerdither } from "./shaders/bayerdither";
 
 // helper functions
-import { textInteraction } from "./textInteraction";
-import { initSlider, updateUI, sliderTargets } from "./slider";
-import { larp } from "./larplarplarpsahur";
+import { textInteraction } from "./interact/textInteraction";
+import { initSlider, updateUI, sliderTargets } from "./helpers/slider";
+import { larp } from "./helpers/larplarplarpsahur";
+import { maekTrain } from "./train/train";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 
 let isMouseDown = false;
@@ -30,8 +30,6 @@ let deltaX = 0;
 let deltaY = 0;
 let targetRotY = 0;
 
-let trainZ = -1;
-
 let lastMoveTime = 0;
 
 const mouse = new THREE.Vector2();
@@ -41,14 +39,6 @@ const pxHeight = 340;
 const aspect = pxWidth / pxHeight;
 
 let size = 6;
-
-const wheelZ = 0;
-const wheelY = 0.1;
-const wheelOffsetZ = 2.6;
-const wheelOffsetX = 2.2;
-const wheelScale = 1.05;
-const smollWheelScale = 0.8;
-
 let hoveredObject = null;
 const tempColor = new THREE.Color();
 
@@ -129,50 +119,6 @@ composer.addPass(bloomity);
 
 addLighting();
 
-// MATERIALS
-const trainMaterials = {
-  baseLight: new THREE.MeshStandardMaterial({
-    name: "Light",
-    color: 0xcfb78c,
-    roughness: 0.45,
-    metalness: 0.4,
-  }),
-  base: new THREE.MeshStandardMaterial({
-    name: "Base",
-    color: 0x2f3d18,
-    roughness: 0.55,
-    metalness: 0.3,
-  }),
-  accent: new THREE.MeshStandardMaterial({
-    name: "Accent",
-    color: 0xc98a2c,
-    metalness: 0.45,
-    roughness: 0.2,
-  }),
-  window: new THREE.MeshStandardMaterial({
-    name: "Window",
-    color: 0xfaf3be,
-    roughness: 0.15,
-    metalness: 0.1,
-    emissive: 0xfaf3be,
-    emissiveIntensity: 5,
-  }),
-  wheel: new THREE.MeshStandardMaterial({
-    name: "WheelIn",
-    color: 0xffffff,
-  }),
-  light: new THREE.MeshStandardMaterial({
-    name: "Glow",
-    emissive: 0xfaf3be,
-    emissiveIntensity: 10,
-  }),
-  bell: new THREE.MeshStandardMaterial({
-    name: "Bell",
-    color: 0xca8136,
-    roughness: 0.4,
-    metalness: 0.6,
-  }),
-};
 const tileMaterial = new THREE.MeshStandardMaterial({
   color: 0x7adacac,
   roughness: 1,
@@ -185,95 +131,11 @@ camera.position.y = 10;
 camera.lookAt(0, 1, 0);
 targetRotY = Math.PI / 5.4;
 
-function loadMesh(
-  path,
-  position = new THREE.Vector3(0, 0, 0),
-  newScale = new THREE.Vector3(1, 1, 1),
-) {
-  const loader = new OBJLoader();
-  loader.load(
-    path,
-    (object) => {
-      const materialList = Object.values(trainMaterials);
-      object.traverse((child) => {
-        if (child.isMesh) {
-          child.castShadow = true;
-          child.receiveShadow = true;
-          const match = materialList.find((mat) =>
-            child.name.includes(mat.name),
-          );
-          if (match) child.material = match.clone();
-        }
-      });
+maekTrain(editor);
 
-      object.scale.copy(newScale);
-      object.position.copy(position);
-      editor.add(object);
-    },
-    undefined,
-    (error) => {
-      console.error("objfailed lol:", error);
-    },
-  );
-}
-
-loadMesh(
-  "AssetsNFonts/Body/Cylindrical.obj",
-  new THREE.Vector3(0, 0, 1 + trainZ),
-);
-
-loadMesh(
-  "AssetsNFonts/SmokeStackers/Default.obj",
-  new THREE.Vector3(0, 1.8, 4.4 + trainZ),
-);
-
-loadMesh(
-  "AssetsNFonts/Headlights/SingleCircular.obj",
-  new THREE.Vector3(0, 1, 5 + trainZ),
-);
 const omniLight = new THREE.PointLight(0xffea00, 20, 10, 0.1);
 omniLight.position.z = 5;
 editor.add(omniLight);
-
-loadMesh(
-  "AssetsNFonts/Bell/Bell.obj",
-  new THREE.Vector3(0, 2.6, trainZ + 3.1),
-  new THREE.Vector3(0.35, 0.35, 0.35),
-);
-
-loadMesh("AssetsNFonts/SteamDome/Bean.obj", new THREE.Vector3(0, 2.3, trainZ));
-
-loadMesh(
-  "AssetsNFonts/SteamDome/Sand.obj",
-  new THREE.Vector3(0, 2.3, trainZ + 1.7),
-);
-
-const countX = 2;
-const countZ = 2;
-
-for (let z = 0; z < countZ; z++) {
-  for (let x = 0; x < countX; x++) {
-    const posX = (x - (countX - 1) / 2) * wheelOffsetX;
-    const posZ = wheelZ + (z - (countZ - 1) / 2) * wheelOffsetZ + trainZ;
-
-    loadMesh(
-      "AssetsNFonts/NormalWheel.obj",
-      new THREE.Vector3(posX, wheelY, posZ),
-      new THREE.Vector3(wheelScale, wheelScale, wheelScale),
-    );
-  }
-}
-
-for (let x = 0; x < countX; x++) {
-  const posX = (x - (countX - 1) / 2) * wheelOffsetX;
-  const posZ = wheelZ + countZ + 1.8 + trainZ;
-
-  loadMesh(
-    "AssetsNFonts/NormalWheel.obj",
-    new THREE.Vector3(posX, wheelY - (wheelScale - smollWheelScale) / 2, posZ),
-    new THREE.Vector3(wheelScale, smollWheelScale, smollWheelScale),
-  );
-}
 
 // FLOOR
 const boxGeo = new THREE.BoxGeometry(120, 1, 120);
